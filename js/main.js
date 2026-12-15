@@ -1,257 +1,181 @@
-import * as THREE from "https://unpkg.com/three@0.122.0/build/three.module.js";
+﻿import * as THREE from "https://unpkg.com/three@0.122.0/build/three.module.js";
 import { OrbitControls } from "https://unpkg.com/three@0.122.0/examples/jsm/controls/OrbitControls.js";
 import { GUI } from "./dat.gui.module.js";
-import { STLLoader } from 'https://unpkg.com/three@0.122.0/examples/jsm/loaders/STLLoader.js';
+import { centreDistance, driveAngles, modules } from "./kinematics.js";
 
-const BETA = Math.PI/2;
-const csgPDia = 96; //pitch diameter
-const mpgPDia = 48; //pitch diameter
-const centreDist = 0.5 * (csgPDia + mpgPDia)
+const radians = Math.PI / 180;
+const settings = {
+    roll: 0, pitch: 0, yaw: 0,
+    axes: false,
+    play: false,
+};
 
-var renderer, scene, camera, controls;
-let arrowX, arrowY, arrowZ;
-let arrowXm, arrowYm, arrowZm;
-let csg, mpgA, mpgB;
-let csgAxis, mpgAAxis, mpgBAxis;
-
-// Table V Mechanical constants - the orentrations of the deriver unit relative to global.
-const mechConstA = [Math.PI/2, 0 , -Math.PI/4];
-const mechConstB = [-Math.PI/2, 0 ,3* Math.PI/4];
-
-function translationFromEuler(a,r){
-    const e = new THREE.Euler(a[0],a[1],a[2]);
-    const v = new THREE.Vector3(r,0,0).applyEuler(e);
-    return [e,v];
+async function loadGears() {
+    const worker = new Worker(new URL("./iges-worker.js", import.meta.url));
+    try {
+        return await new Promise((resolve, reject) => {
+            worker.onerror = event => reject(new Error(event.message));
+            worker.onmessage = ({ data }) => {
+                if (data.status) document.getElementById("status").textContent = data.status;
+                else if (data.error) reject(new Error(data.error));
+                else resolve(data);
+            };
+        });
+    } finally {
+        worker.terminate();
+    }
 }
 
-
-const rotEuler = new function() {
-    this.a = 0;
-    this.b = 0;
-    this.c = 0;
+function geometryFromMesh({ positions, normals, indices }) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    return geometry;
 }
 
-function mpGear(r,p,y, beta) {
-    const Cb = Math.cos(beta);
-    const Sb = Math.sin(beta);
-
-    const Cr = Math.cos(r);
-    const Cy = Math.cos(y);
-    const Cp = Math.cos(p);
-
-    const Sp = Math.sin(p);
-    const Sy = Math.sin(y);
-    const Sr = Math.sin(r);
-
-    // eqns 54...56
-    const A1 = Math.atan((Cr*Sy + Cy*Sp*Sr)/(Cr*Cy*Sp - Sr*Sy));
-    const A2 = Math.acos(Cp * Cy);
-    const A3 = - Math.atan(Cp * Sy/Sp);
-
-    //eqns 57 ... 59
-    const B1 = -Math.atan((Cy*Cb*Cr + Sy * (Sb*Cp - Cb*Sp*Sr))/(Cr*Sp*Sy + Cy*Sr));
-    const B2 = Math.acos(Cy*Cr*Sb - Sy * (Cb*Cp + Sb*Sp*Sr));
-    const B3 = Math.atan((Cy * (Cb*Cp + Sb*Sp*Sr) + Sy*Sb*Cr)/(-Cb*Sp + Sb*Cp*Sr));
-
-    return [A1,A2,A3,B1,B2,B3];
-}
-
-
-
-const loader = new STLLoader();
-function loadModel(url) {
-    return new Promise(resolve => {
-        loader.load(url, resolve);
+function createGear(geometry, colour) {
+    const material = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(colour).convertSRGBToLinear(),
     });
+    const gear = new THREE.Mesh(geometry, material);
+    gear.castShadow = gear.receiveShadow = true;
+    return gear;
 }
 
+function createDrive({ mount, axis }, geometry, colour) {
+    const frame = new THREE.Group();
+    frame.rotation.set(...mount, "XYZ");
+    frame.position.set(centreDistance, 0, 0).applyQuaternion(frame.quaternion);
 
+    const toLocal = frame.quaternion.clone().inverse();
+    const structuralAxis = new THREE.Vector3(...axis);
+    const localAxis = new THREE.Vector3();
+    const gear = createGear(geometry, colour);
+    const axes = new THREE.AxesHelper(37);
+    gear.add(axes);
+    frame.add(gear);
 
+    function update(ball, reset) {
+        localAxis.copy(structuralAxis).applyQuaternion(ball.quaternion).applyQuaternion(toLocal);
+        const { roll, pitch } = driveAngles(localAxis, reset ? 0 : gear.rotation.x);
+        gear.rotation.set(roll, 0, pitch, "XYZ");
+        axes.visible = settings.axes;
+    }
+    return { frame, update };
+}
 
-function init() {
+async function init() {
+    const meshes = await loadGears();
+    const ballGeometry = geometryFromMesh(meshes.ball);
+    const pinionGeometry = geometryFromMesh(meshes.pinion);
 
-    // renderer
-    renderer = new THREE.WebGLRenderer( {antialias : true});
-    renderer.setSize( window.innerWidth, window.innerHeight );
-    renderer.setPixelRatio( window.devicePixelRatio );
-    document.body.appendChild( renderer.domElement );
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
 
-    // scene
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color( 0xcce0ff );
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe7eef6);
+    const camera = new THREE.PerspectiveCamera(43, 1, 1, 2000);
+    camera.up.set(0, 0, 1);
+    camera.position.set(-77, -232, 65);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0, -12);
+    controls.update();
+    controls.saveState();
 
-    // camera
-    camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 1, 10000 );
-    camera.position.set( 150, 150, 150 );
+    const key = new THREE.DirectionalLight(0xffffff, 1.05);
+    key.position.set(120, -180, 240);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 200, far: 450 });
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.normalBias = 0.12;
+    const rim = new THREE.DirectionalLight(0xffffff, 0.75);
+    rim.position.set(-4, 3, 2);
+    scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0xc8d7ea, 0.45));
 
-    // controls
-    controls = new OrbitControls( camera, renderer.domElement );
+    const ball = createGear(ballGeometry, 0x36749c);
+    const ballAxes = new THREE.AxesHelper(69);
+    ball.add(ballAxes);
+    const driveA = createDrive(modules[0], pinionGeometry, 0xe89932);
+    const driveB = createDrive(modules[1], pinionGeometry, 0xd65232);
+    scene.add(ball, driveA.frame, driveB.frame);
 
-    //
+    function render() {
+        renderer.render(scene, camera);
+    }
 
-    window.addEventListener( 'resize', onWindowResize );
+    function updatePose(reset = false) {
+        ball.rotation.set(settings.roll * radians, settings.pitch * radians, settings.yaw * radians, "XYZ");
+        ballAxes.visible = settings.axes;
+        driveA.update(ball, reset);
+        driveB.update(ball, reset);
+        render();
+    }
 
-    // ambient
-    scene.add( new THREE.AmbientLight( 0x222222 ) );
-
-    // light
-    scene.add( new THREE.AmbientLight( 0x666666 ) );
-    var light = new THREE.DirectionalLight( 0xffffff, 1 );
-    light.position.set( 200,200, 0 );
-    scene.add( light );
-
-    // axes
-    scene.add( new THREE.AxesHelper( 100 ) );
-
-    var aLength = 70;
-    var sWidth = 1;
-    var sL = aLength- 2*sWidth;
-
-    const hWidth = 2 * sWidth;
-    // geometry
-    const shaft = new THREE.CylinderGeometry( 1, 1,sL , 10 );
-    shaft.translate(0,sL/2,0);
-    const head = new THREE.ConeGeometry(hWidth,hWidth*2,10);
-    head.translate(0,sL + hWidth,0);
-
-
-    var shaftMesh = new THREE.Mesh(shaft);
-    var headMesh = new THREE.Mesh(head);
-    arrowX = new THREE.Geometry();
-    arrowX.matrixAutoUpdate = false;
-    arrowY = new THREE.Geometry();
-    arrowY.matrixAutoUpdate = false;
-    arrowZ = new THREE.Geometry();
-    arrowZ.matrixAutoUpdate = false;
-
-    shaftMesh.updateMatrix();
-    arrowX.merge(shaftMesh.geometry, shaftMesh.matrix);
-
-    headMesh.updateMatrix();
-    arrowX.merge(headMesh.geometry, headMesh.matrix)
-    // material
-    const green = new THREE.MeshPhongMaterial( {
-        color: 0x00ff00,
-        flatShading: true,
-        transparent: true,
-        opacity: 0.7,
-    } );
-    const red = new THREE.MeshPhongMaterial( {
-        color: 0xff0000,
-        flatShading: true,
-        transparent: true,
-        opacity: 0.7,
-    } );
-    const blue = new THREE.MeshPhongMaterial( {
-        color: 0x0000ff,
-        flatShading: true,
-        transparent: true,
-        opacity: 0.7,
-    } );
-
-
-
-    arrowY = arrowX.clone().rotateZ(-Math.PI/2);
-    arrowZ = arrowX.clone().rotateX(Math.PI/2);
-    // mesh
-
-    arrowXm = new THREE.Mesh( arrowX, green );
-    arrowYm = new THREE.Mesh( arrowY, red );
-    arrowZm = new THREE.Mesh( arrowZ, blue );
-
-
-    csgAxis = new THREE.Group();
-    csgAxis.add(arrowXm);
-    csgAxis.add(arrowYm);
-    csgAxis.add(arrowZm);
-
-    // calc positions & orientates MPGs according to 'mechanical constants'
-    const tA = translationFromEuler(mechConstA,centreDist);
-    const tB = translationFromEuler(mechConstB,centreDist);
-
-    mpgAAxis = csgAxis.clone();
-    mpgBAxis = csgAxis.clone();
-
-
-    let p1 = loadModel('stl/mpg.stl').then(result => {
-        const material = new THREE.MeshStandardMaterial( { color: 0xff5533 } );
-        mpgA = new THREE.Mesh( result, material );
-        mpgA.castShadow = true;
-        mpgA.receiveShadow = true;
-        mpgB = mpgA.clone();
-        console.log('Monopole gear loaded.');
-    });
-    let p2 = loadModel('stl/csg.stl').then(result => {
-        const material = new THREE.MeshStandardMaterial( { color: 0xdd1144} );
-        csg = new THREE.Mesh( result, material );
-        csg.castShadow = true;
-        csg.receiveShadow = true;
-        console.log('Cross spherical gear loaded.');
-    });
-
-
+    controls.addEventListener("change", render);
+    function resize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        // Keep the whole assembly visible in portrait as well as landscape.
+        camera.fov = 2 * Math.atan(Math.tan(43 * radians / 2) / Math.min(1, camera.aspect)) / radians;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        render();
+    }
+    window.addEventListener("resize", resize);
 
     const gui = new GUI();
-    gui.add(rotEuler, 'a',0,180 ).name( 'α' );
-    gui.add(rotEuler, 'b',0,180).name( 'β' );
-    gui.add(rotEuler, 'c',0,180 ).name( '𝛾' );
+    for (const angle of ["roll", "pitch", "yaw"]) {
+        const label = angle[0].toUpperCase() + angle.slice(1) + " (°)";
+        gui.add(settings, angle, -180, 180, 0.1).name(label).onChange(() => {
+            settings.play = false;
+            playControl.updateDisplay();
+            updatePose();
+        });
+    }
+    gui.add(settings, "axes").name("Show axes").onChange(() => updatePose());
+    const playControl = gui.add(settings, "play").name("Play demo").onChange(play);
+    let time = 0;
+    let lastFrame;
+    let frameId;
+    function play(enabled) {
+        cancelAnimationFrame(frameId);
+        lastFrame = performance.now();
+        if (enabled) frameId = requestAnimationFrame(animate);
+    }
 
-    //if all Promises for model loading resolved
-    Promise.all([p1,p2]).then(() => {
-        console.log('Both STL models loaded');
-        mpgA.add(mpgAAxis);
-        mpgA.position.copy(tA[1]);
-        mpgA.setRotationFromEuler(tA[0]);
+    function animate(now) {
+        if (!settings.play) return;
+        time += Math.min(now - lastFrame, 100) / 1000;
+        lastFrame = now;
+        settings.roll = 35 * Math.sin(time);
+        settings.pitch = 28 * Math.sin(time * 0.7);
+        settings.yaw = 55 * Math.sin(time * 0.5);
+        gui.updateDisplay();
+        updatePose();
+        frameId = requestAnimationFrame(animate);
+    }
 
-
-        mpgB.add(mpgBAxis);
-        mpgB.position.copy(tB[1]);
-        mpgB.setRotationFromEuler(tB[0]);
-
-
-        scene.add(mpgA);
-        scene.add(mpgB);
-        scene.add(csg);
-        csg.add(csgAxis);
-
-        animate();
-
-
-    });
+    settings.reset = () => {
+        time = 0;
+        settings.play = false;
+        settings.roll = settings.pitch = settings.yaw = 0;
+        controls.reset();
+        gui.updateDisplay();
+        updatePose(true);
+    };
+    gui.add(settings, "reset").name("Reset view & pose");
+    updatePose();
+    resize();
+    document.getElementById("status").remove();
 }
 
-//
-
-function onWindowResize() {
-
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-
-    renderer.setSize( window.innerWidth, window.innerHeight );
-
-}
-
-function animate() {
-    update();
-    renderer.render( scene, camera );
-    requestAnimationFrame( animate );
-}
-
-
-function update() {
-    const csgEuler = new THREE.Euler(rotEuler.a * Math.PI / 180 , rotEuler.b * Math.PI / 180, rotEuler.c * Math.PI / 180);
-
-    const t1 = mpGear(rotEuler.a * Math.PI / 180 , rotEuler.b * Math.PI / 180, rotEuler.c * Math.PI / 180,BETA);
-    const mpgAEuler = new THREE.Euler(t1[0],t1[1],t1[2]);
-    const mpgBEuler = new THREE.Euler(t1[3],t1[4],t1[5]);
-
-
-    csg.setRotationFromEuler(csgEuler);
-    mpgA.setRotationFromEuler(mpgAEuler);
-    mpgB.setRotationFromEuler(mpgBEuler);
-
-}
-
-
-
-init();
+init().catch(error => {
+    console.error(error);
+    document.getElementById("status").textContent =
+        "Unable to start the simulation. " + error.message;
+});
