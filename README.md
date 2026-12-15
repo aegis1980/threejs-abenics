@@ -12,9 +12,11 @@ Simulation does not currently work correctly! Need **someone** to fix cos I am d
 
 -----
 
-**Update December 2026 (3+ years later!)**
+**Update December 2026 (5+ years later!)**
 
 I don't need to find a friend now to fix my code now! There is AI (GPT_6.3 Astra here).
 Apparently my modelling in Fusion360 also not quite correct. Oh well, I tried - fixed that too. 
 
 Sim works now.
+
+
