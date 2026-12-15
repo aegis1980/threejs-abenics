@@ -1,14 +1,23 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" >
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ABENICS</title>
+  <title>ABENICS · Original demo</title>
   <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/demo-link.css">
   <link rel="icon" href="data:,">
+  <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.122.0/build/three.module.js"
+        }
+    }
+</script>
 </head>
 <body>
-  <p role="status" id="status">Loading the IGES models…</p>
-  <script type="module" src="./js/main.js"></script>
+
+<a class="demo-link" href="./corrected/">View corrected demo →</a>
+<script type="module" src="./js/main.js"></script>
+
 </body>
 </html>

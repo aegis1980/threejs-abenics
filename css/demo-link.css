@@ -1,0 +1,17 @@
+.demo-link {
+    position: fixed;
+    bottom: 1rem;
+    left: 1rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: 0.35rem;
+    background: #17354b;
+    color: white;
+    font: 500 0.875rem system-ui, sans-serif;
+    text-decoration: none;
+}
+
+.demo-link:hover,
+.demo-link:focus-visible {
+    background: #275b80;
+    text-decoration: underline;
+}

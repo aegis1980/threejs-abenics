@@ -1,0 +1,12 @@
+﻿body {
+    background-color: #e7eef6;
+    margin: 0;
+    overflow: hidden;
+}
+
+#status {
+    font: 1rem system-ui, sans-serif;
+    text-align: center;
+    color: #193451;
+    margin: 40vh 1rem 0;
+}
