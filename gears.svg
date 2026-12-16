@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 340 232">
+  <style>
+    @keyframes turn { to { transform: rotate(360deg) } }
+    .wheel { animation: turn 16s linear infinite }
+    .pinion { animation: turn 10s linear infinite reverse }
+    :target .wheel, :target .pinion { animation: none }
+  </style>
+  <defs>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="-16" y1="-66" x2="20" y2="66">
+      <stop stop-color="#56b1e6"/><stop offset="1" stop-color="#24639e"/>
+    </linearGradient>
+    <linearGradient id="red" gradientUnits="userSpaceOnUse" x1="0" y1="-44" x2="14" y2="44">
+      <stop stop-color="#ff9061"/><stop offset="1" stop-color="#df4930"/>
+    </linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="-44" x2="14" y2="44">
+      <stop stop-color="#ffd574"/><stop offset="1" stop-color="#f0951e"/>
+    </linearGradient>
+
+    <path id="tooth" d="M-8 -51 Q-6 -52 -5.5 -56 L-3.7 -65 Q-3.4 -66 -2 -66 H2 Q3.4 -66 3.7 -65 L5.5 -56 Q6 -52 8 -51Z"/>
+    <g id="quarter">
+      <use href="#tooth"/><use href="#tooth" transform="rotate(22.5)"/>
+      <use href="#tooth" transform="rotate(45)"/><use href="#tooth" transform="rotate(67.5)"/>
+    </g>
+    <g id="large">
+      <circle r="52.5"/>
+      <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+      <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+    </g>
+    <path id="smallTooth" d="M-7 -28 Q-5.6 -30 -5.6 -34 L-3.5 -43 Q-3 -44 -2 -44 H2 Q3 -44 3.5 -43 L5.6 -34 Q5.6 -30 7 -28Z"/>
+    <g id="half">
+      <use href="#smallTooth"/><use href="#smallTooth" transform="rotate(36)"/>
+      <use href="#smallTooth" transform="rotate(72)"/><use href="#smallTooth" transform="rotate(108)"/>
+      <use href="#smallTooth" transform="rotate(144)"/>
+    </g>
+    <g id="small">
+      <circle r="30"/><use href="#half"/><use href="#half" transform="rotate(180)"/>
+    </g>
+    <g id="opening">
+      <circle r="9.5" cy="-34" fill="#154e7e"/>
+      <circle r="8.7" cy="-32.5" fill="#edf6fd" stroke="#fff" stroke-opacity=".45"/>
+    </g>
+    <g id="hub">
+      <circle r="17" fill="none" stroke="white" stroke-opacity=".42" stroke-width="2"/>
+      <circle r="13" fill="#0c3655" fill-opacity=".28"/>
+      <circle r="11" fill="#f3f9ff"/>
+      <circle r="7" fill="#224c70"/>
+      <circle r="5" fill="#133450"/>
+    </g>
+  </defs>
+
+  <!-- Construction lines through the three pitch centres. -->
+  <g fill="none" stroke="#86a9c4" opacity=".7">
+    <path d="M170 2V218 M20 92H320 M53 161H287 M60 202L246 16 M280 202L94 16" stroke-dasharray="9 4 2 4"/>
+    <circle cx="170" cy="92" r="79" stroke-dasharray="2 5"/>
+    <path d="M72.5 92a97.5 97.5 0 0 1 29 -69 M238.5 23a97.5 97.5 0 0 1 29 69 M119 175a97.5 97.5 0 0 0 102 0"/>
+    <circle cx="101" cy="161" r="54" stroke-dasharray="2 5"/>
+    <circle cx="239" cy="161" r="54" stroke-dasharray="2 5"/>
+    <path d="M37 92h14m-7 -7v14 M289 92h14m-7 -7v14 M170 181v16m-8 -8h16"/>
+  </g>
+  <g transform="translate(170 92)">
+    <g transform="translate(0 4)"><use class="wheel" href="#large" fill="#194a72"/></g>
+    <g class="wheel">
+      <use href="#large" fill="url(#blue)"/>
+      <circle r="47" fill="none" stroke="#cceeff" stroke-opacity=".58" stroke-width="1.5"/>
+      <circle r="45" fill="#004478" fill-opacity=".17"/>
+      <use href="#opening"/><use href="#opening" transform="rotate(60)"/>
+      <use href="#opening" transform="rotate(120)"/><use href="#opening" transform="rotate(180)"/>
+      <use href="#opening" transform="rotate(240)"/><use href="#opening" transform="rotate(300)"/>
+      <use href="#hub" transform="scale(1.14)"/>
+    </g>
+  </g>
+  <g transform="translate(101 161)">
+    <g transform="translate(0 4) rotate(-9)"><use class="pinion" href="#small" fill="#ab3a25"/></g>
+    <g transform="rotate(-9)"><use class="pinion" href="#small" fill="url(#red)"/></g>
+    <circle r="25" fill="#bd3619" fill-opacity=".2" stroke="#ffb497" stroke-width="1.5"/>
+    <use href="#hub"/>
+  </g>
+  <g transform="translate(239 161)">
+    <g transform="translate(0 4) rotate(9)"><use class="pinion" href="#small" fill="#bf6a15"/></g>
+    <g transform="rotate(9)"><use class="pinion" href="#small" fill="url(#gold)"/></g>
+    <circle r="25" fill="#d57700" fill-opacity=".2" stroke="#ffdd97" stroke-width="1.5"/>
+    <use href="#hub"/>
+  </g>
+</svg>

@@ -19,4 +19,16 @@ Apparently my modelling in Fusion360 also not quite correct. Oh well, I tried - 
 
 Sim works now.
 
+### Demo models
+
+Each page loads one compressed GLB from `gear_models/`. The [corrected demo](./corrected/) uses a simplified mesh made from the IGES solids. The original demo keeps the triangles from the STL files. Both pages reuse one pinion mesh for the two drives.
+
+The GLBs are ready to serve. After editing the source models, rebuild them from the repository root with Node.js 24 and npm.
+
+```sh
+npm --prefix tools ci
+npm --prefix tools run build
+```
+
+Use the full IGES solids for measurements and fit checks. The GLBs are for display.
 

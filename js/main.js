@@ -1,7 +1,7 @@
 import * as THREE from "https://unpkg.com/three@0.122.0/build/three.module.js";
 import { OrbitControls } from "https://unpkg.com/three@0.122.0/examples/jsm/controls/OrbitControls.js";
 import { GUI } from "./dat.gui.module.js";
-import { STLLoader } from 'https://unpkg.com/three@0.122.0/examples/jsm/loaders/STLLoader.js';
+import { loadGears } from "./gears.js";
 
 const BETA = Math.PI/2;
 const csgPDia = 96; //pitch diameter
@@ -58,17 +58,8 @@ function mpGear(r,p,y, beta) {
 
 
 
-const loader = new STLLoader();
-function loadModel(url) {
-    return new Promise(resolve => {
-        loader.load(url, resolve);
-    });
-}
-
-
-
-
-function init() {
+export async function init(loading) {
+    const { ball, pinion } = await loadGears("gear_models/original.glb", loading);
 
     // renderer
     renderer = new THREE.WebGLRenderer( {antialias : true});
@@ -173,51 +164,31 @@ function init() {
     mpgBAxis = csgAxis.clone();
 
 
-    let p1 = loadModel('stl/mpg.stl').then(result => {
-        const material = new THREE.MeshStandardMaterial( { color: 0xff5533 } );
-        mpgA = new THREE.Mesh( result, material );
-        mpgA.castShadow = true;
-        mpgA.receiveShadow = true;
-        mpgB = mpgA.clone();
-        console.log('Monopole gear loaded.');
-    });
-    let p2 = loadModel('stl/csg.stl').then(result => {
-        const material = new THREE.MeshStandardMaterial( { color: 0xdd1144} );
-        csg = new THREE.Mesh( result, material );
-        csg.castShadow = true;
-        csg.receiveShadow = true;
-        console.log('Cross spherical gear loaded.');
-    });
-
-
+    mpgA = new THREE.Mesh(pinion, new THREE.MeshStandardMaterial({ color: 0xff5533, flatShading: true }));
+    mpgA.castShadow = mpgA.receiveShadow = true;
+    mpgB = mpgA.clone();
+    csg = new THREE.Mesh(ball, new THREE.MeshStandardMaterial({ color: 0xdd1144, flatShading: true }));
+    csg.castShadow = csg.receiveShadow = true;
 
     const gui = new GUI();
     gui.add(rotEuler, 'a',0,180 ).name( 'α' );
     gui.add(rotEuler, 'b',0,180).name( 'β' );
     gui.add(rotEuler, 'c',0,180 ).name( '𝛾' );
 
-    //if all Promises for model loading resolved
-    Promise.all([p1,p2]).then(() => {
-        console.log('Both STL models loaded');
-        mpgA.add(mpgAAxis);
-        mpgA.position.copy(tA[1]);
-        mpgA.setRotationFromEuler(tA[0]);
+    mpgA.add(mpgAAxis);
+    mpgA.position.copy(tA[1]);
+    mpgA.setRotationFromEuler(tA[0]);
 
+    mpgB.add(mpgBAxis);
+    mpgB.position.copy(tB[1]);
+    mpgB.setRotationFromEuler(tB[0]);
 
-        mpgB.add(mpgBAxis);
-        mpgB.position.copy(tB[1]);
-        mpgB.setRotationFromEuler(tB[0]);
+    scene.add(mpgA);
+    scene.add(mpgB);
+    scene.add(csg);
+    csg.add(csgAxis);
 
-
-        scene.add(mpgA);
-        scene.add(mpgB);
-        scene.add(csg);
-        csg.add(csgAxis);
-
-        animate();
-
-
-    });
+    animate();
 }
 
 //
@@ -251,7 +222,3 @@ function update() {
     mpgB.setRotationFromEuler(mpgBEuler);
 
 }
-
-
-
-init();

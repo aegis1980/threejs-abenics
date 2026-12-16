@@ -1,0 +1,210 @@
+#loading {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    overflow: auto;
+    padding: 1rem 1rem 4rem;
+    background: radial-gradient(ellipse at center, #fafdff, #e7eef6 78%);
+    color: #17354b;
+    text-align: center;
+    font: 1rem/1.5 "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+#loading::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: linear-gradient(#447ca411 1px, transparent 1px),
+                      linear-gradient(90deg, #447ca411 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: center;
+    mask-image: radial-gradient(ellipse, transparent 10%, black 85%);
+}
+
+#loading .gears {
+    width: min(22rem, 100%, 60vh);
+    aspect-ratio: 340 / 232;
+    flex: none;
+    background: var(--gears, url(../gears.svg)) center / contain no-repeat;
+    filter: drop-shadow(0 9px 10px #214f731a);
+}
+
+#loading .readout {
+    width: min(23rem, 100%);
+    min-height: 11.5rem;
+    color: #49647a;
+}
+
+#loading .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    margin: 1rem 0 0.55rem;
+    color: #306991;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+}
+
+#loading .brand::before,
+#loading .brand::after {
+    content: "";
+    width: 2rem;
+    height: 1px;
+    background: #95b4cb;
+}
+
+#status {
+    color: #17354b;
+    font-size: clamp(1.55rem, 6.8vw, 2.125rem);
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+    font-weight: 650;
+}
+
+#detail {
+    margin-top: 0.55rem;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
+#loading progress {
+    display: block;
+    appearance: none;
+    border: 0;
+    border-radius: 1rem;
+    overflow: hidden;
+    margin: 1.55rem 0 0.65rem;
+    width: 100%;
+    height: 0.5rem;
+    background: #d8e5ef;
+    --fill: linear-gradient(90deg, #246aa3, #2b9ed6);
+}
+
+#loading progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+#loading progress::-webkit-progress-value {
+    background: var(--fill);
+    border-radius: 1rem;
+}
+
+#loading progress::-moz-progress-bar {
+    background: var(--fill);
+    border-radius: 1rem;
+}
+
+#loading progress:indeterminate {
+    background: var(--fill) 50% 0 / 35% 100% no-repeat #d8e5ef;
+    animation: sweep 1.35s ease-in-out infinite alternate;
+}
+
+#loading progress:indeterminate::-moz-progress-bar {
+    background: transparent;
+}
+
+@keyframes sweep {
+    from { background-position: left }
+    to { background-position: right }
+}
+
+#loading .metrics {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+#loading .metrics span {
+    color: #246597;
+}
+
+#loading time {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+#loading time::before {
+    content: "";
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1.5px solid;
+    border-radius: 50%;
+    background: linear-gradient(currentColor, currentColor) 50% 29% / 1px 35%,
+                linear-gradient(currentColor, currentColor) 68% 55% / 30% 1px;
+    background-repeat: no-repeat;
+}
+
+#loading.failed {
+    --gears: url(../gears.svg#still);
+}
+
+#loading.failed progress,
+#loading.failed .metrics {
+    display: none;
+}
+
+#loading button {
+    margin-top: 1.25rem;
+    padding: 0.6rem 1.25rem;
+    font: inherit;
+    font-weight: 600;
+    background: #246597;
+    color: white;
+    cursor: pointer;
+    border-radius: 0.5rem;
+    border: 0;
+}
+
+#loading button:hover {
+    background: #17354b;
+}
+
+@media (max-height: 29rem) {
+    #loading {
+        flex-direction: row;
+    }
+
+    #loading .gears {
+        width: min(35vw, 72vh);
+    }
+
+    #status {
+        font-size: 1.55rem;
+    }
+}
+
+@media (max-width: 34rem) {
+    #loading {
+        padding-bottom: calc(6rem + max(1rem, env(safe-area-inset-bottom)));
+    }
+
+    #loading .gears {
+        max-width: 51vh;
+    }
+}
+
+@media (max-height: 29rem) and (max-width: 34rem) {
+    #loading .gears {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #loading {
+        --gears: url(../gears.svg#still);
+    }
+
+    #loading progress:indeterminate {
+        animation: none;
+    }
+}

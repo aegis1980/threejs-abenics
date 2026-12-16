@@ -2,9 +2,11 @@
 <html lang="en" >
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ABENICS · Original demo</title>
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/demo-link.css">
+  <link rel="stylesheet" href="./css/loading.css">
   <link rel="icon" href="data:,">
   <script type="importmap">
     {
@@ -16,8 +18,21 @@
 </head>
 <body>
 
-<a class="demo-link" href="./corrected/">View corrected demo →</a>
-<script type="module" src="./js/main.js"></script>
+<nav class="demo-links" aria-label="Demo links">
+  <a class="demo-link" href="./corrected/">View corrected demo →</a>
+  <a class="demo-link about-link" href="https://floatingintheclouds.com/series/ball-joint/" target="_blank" rel="noopener noreferrer">Find out more about ABENICS here <span aria-hidden="true">↗</span></a>
+</nav>
+<div id="loading">
+  <div class="gears" aria-hidden="true"></div>
+  <div class="readout">
+    <div class="brand">ABENICS</div>
+    <div id="status" role="status">Starting simulation</div>
+  </div>
+</div>
+<script type="module">
+  import { start } from "./js/loading.js";
+  start(import("./js/main.js"));
+</script>
 
 </body>
 </html>

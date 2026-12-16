@@ -1,38 +1,15 @@
 ﻿import * as THREE from "https://unpkg.com/three@0.122.0/build/three.module.js";
 import { OrbitControls } from "https://unpkg.com/three@0.122.0/examples/jsm/controls/OrbitControls.js";
 import { GUI } from "./dat.gui.module.js";
+import { loadGears } from "./gears.js";
 import { centreDistance, driveAngles, modules } from "./kinematics.js";
 
 const radians = Math.PI / 180;
 const settings = {
     roll: 0, pitch: 0, yaw: 0,
     axes: false,
-    play: false,
+    play: true,
 };
-
-async function loadGears() {
-    const worker = new Worker(new URL("./iges-worker.js", import.meta.url));
-    try {
-        return await new Promise((resolve, reject) => {
-            worker.onerror = event => reject(new Error(event.message));
-            worker.onmessage = ({ data }) => {
-                if (data.status) document.getElementById("status").textContent = data.status;
-                else if (data.error) reject(new Error(data.error));
-                else resolve(data);
-            };
-        });
-    } finally {
-        worker.terminate();
-    }
-}
-
-function geometryFromMesh({ positions, normals, indices }) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-    return geometry;
-}
 
 function createGear(geometry, colour) {
     const material = new THREE.MeshStandardMaterial({
@@ -65,10 +42,8 @@ function createDrive({ mount, axis }, geometry, colour) {
     return { frame, update };
 }
 
-async function init() {
-    const meshes = await loadGears();
-    const ballGeometry = geometryFromMesh(meshes.ball);
-    const pinionGeometry = geometryFromMesh(meshes.pinion);
+export async function init(loading) {
+    const { ball: ballGeometry, pinion: pinionGeometry } = await loadGears("../gear_models/corrected.glb", loading);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -171,11 +146,5 @@ async function init() {
     gui.add(settings, "reset").name("Reset view & pose");
     updatePose();
     resize();
-    document.getElementById("status").remove();
+    play(settings.play);
 }
-
-init().catch(error => {
-    console.error(error);
-    document.getElementById("status").textContent =
-        "Unable to start the simulation. " + error.message;
-});
